@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-DEFAULT_MAX_CHARS = 280
+DEFAULT_MAX_CHARS = 220  # ~two lines in a 600px e-mail column
 
 _LATEX_CMD_WITH_ARG = re.compile(
     r"\\(?:textbf|textit|emph|texttt|mathrm|mathbf|text|url)\{([^{}]*)\}"

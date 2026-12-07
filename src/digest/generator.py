@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
-from src.digest.summarizer import condense
+from src.digest.summarizer import DEFAULT_MAX_CHARS, condense
 from src.domain.models import Digest
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -73,7 +73,7 @@ def _md_escape(text: str) -> str:
 
 
 class DigestRenderer:
-    def __init__(self, timezone: ZoneInfo, summary_chars: int = 280):
+    def __init__(self, timezone: ZoneInfo, summary_chars: int = DEFAULT_MAX_CHARS):
         self._tz = timezone
         self._summary_chars = summary_chars
         loader = FileSystemLoader(TEMPLATES_DIR)
