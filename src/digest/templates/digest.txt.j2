@@ -1,0 +1,19 @@
+RESEARCH DIGEST — {{ digest_date }}
+{{ digest_date_long }}
+
+Artigos encontrados (elegíveis): {{ total_papers }}
+Artigos selecionados: {{ selected_papers }}
+
+{% if not papers %}
+Nenhum artigo novo atendeu aos critérios de seleção hoje.
+{% endif %}
+{% for p in papers %}
+{{ p.position }}. {{ p.title }}
+   {{ p.authors }}
+   {{ p.categories | join(", ") }} · publicado em {{ p.published }}
+   {{ p.summary }}
+   {{ p.url }}
+
+{% endfor %}
+--
+Research Digest V1 — metadados cortesia do arXiv.

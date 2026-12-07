@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ subject }}</title>
+<style>
+  body { margin: 0; padding: 0; background: #f4f5f7; }
+  a { color: #1d4ed8; }
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .pad { padding-left: 16px !important; padding-right: 16px !important; }
+    .title { font-size: 17px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ selected_papers }} papers selecionados de {{ total_papers }} elegíveis · {{ digest_date }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f7;">
+<tr><td align="center" style="padding:24px 8px;">
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+    <tr><td class="pad" style="padding:8px 24px 16px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Research Digest</div>
+      <h1 style="margin:4px 0 4px 0;font-size:24px;line-height:1.25;color:#111827;font-weight:700;">{{ digest_date_long | capitalize }}</h1>
+      <div style="font-size:14px;color:#4b5563;line-height:1.5;">
+        <strong style="color:#111827;">{{ selected_papers }}</strong> selecionados de
+        <strong style="color:#111827;">{{ total_papers }}</strong> artigos encontrados
+      </div>
+    </td></tr>
+
+{% if not papers %}
+    <tr><td class="pad" style="padding:0 24px 16px 24px;">
+      <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;color:#374151;line-height:1.5;">
+        Nenhum artigo novo atendeu aos critérios de seleção hoje.
+      </div>
+    </td></tr>
+{% endif %}
+{% for p in papers %}
+    <tr><td class="pad" style="padding:0 24px 14px 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
+        <tr><td style="padding:18px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">
+            <span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:999px;padding:2px 8px;font-weight:600;">{{ p.primary_category }}</span>
+            &nbsp;#{{ p.position }} · publicado em {{ p.published }}{% if p.updated %} · v{{ p.version }} em {{ p.updated }}{% endif %}
+          </div>
+          <a class="title" href="{{ p.url }}" style="font-size:18px;line-height:1.35;font-weight:650;color:#111827;text-decoration:none;">{{ p.title }}</a>
+          <div style="font-size:13px;color:#4b5563;margin-top:6px;line-height:1.45;">{{ p.authors }}</div>
+          <p style="font-size:15px;color:#1f2937;line-height:1.55;margin:10px 0 10px 0;">{{ p.summary }}</p>
+          <div style="font-size:12px;color:#6b7280;line-height:1.5;margin-bottom:12px;">{{ p.categories | join(" · ") }}</div>
+          <a href="{{ p.url }}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;border-radius:8px;padding:8px 14px;">Ler no arXiv</a>
+          {% if p.pdf_url %}&nbsp;<a href="{{ p.pdf_url }}" style="display:inline-block;color:#1d4ed8;text-decoration:none;font-size:14px;font-weight:600;border:1px solid #c7d2fe;border-radius:8px;padding:7px 13px;">PDF</a>{% endif %}
+        </td></tr>
+      </table>
+    </td></tr>
+{% endfor %}
+
+    <tr><td class="pad" style="padding:8px 24px 24px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;color:#9ca3af;line-height:1.5;">
+      Gerado em {{ generated_at }} ({{ timezone }}) · seleção <code>{{ strategy }}</code><br>
+      Research Digest V1 · Metadados cortesia do arXiv.
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Research Digest — {{ digest_date }}
+
+_{{ digest_date_long }} · gerado em {{ generated_at }} ({{ timezone }})_
+
+- **Artigos encontrados (elegíveis):** {{ total_papers }}
+- **Artigos selecionados:** {{ selected_papers }}
+- **Estratégia de seleção:** `{{ strategy }}`
+
+{% if not papers %}
+Nenhum artigo novo atendeu aos critérios de seleção hoje.
+{% endif %}
+{% for p in papers %}
+---
+
+## {{ p.position }}. [{{ p.title | md }}]({{ p.url }})
+
+**Autores:** {{ p.authors | md }}
+**Categorias:** {{ p.categories | join(", ") }}
+**Publicado em:** {{ p.published }}{% if p.updated %} · **Atualizado (v{{ p.version }}):** {{ p.updated }}{% endif %}
+**arXiv:** [{{ p.arxiv_id }}]({{ p.url }}){% if p.pdf_url %} · [PDF]({{ p.pdf_url }}){% endif %}
+
+{{ p.summary | md }}
+{% if p.matched_keywords %}
+
+_Palavras-chave:_ {{ p.matched_keywords | join(", ") | md }}
+{% endif %}
+
+{% endfor %}
+---
+
+_Research Digest V1 — curadoria pessoal de papers do arXiv. Metadados cortesia do arXiv._
