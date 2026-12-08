@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from src.core.exceptions import ConfigurationError
@@ -42,6 +42,7 @@ CsvList = Annotated[list[str], NoDecode]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
+        populate_by_name=True,
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -52,7 +53,17 @@ class Settings(BaseSettings):
     app_timezone: str = "America/Recife"
 
     supabase_url: str = ""
-    supabase_service_role_key: SecretStr = SecretStr("")
+    # Server-side key that bypasses RLS. Supabase's new key system calls it the
+    # "secret key" (sb_secret_...); legacy projects call it "service_role" (JWT).
+    supabase_service_role_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices(
+            "supabase_service_role_key",
+            "supabase_secret_key",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "SUPABASE_SECRET_KEY",
+        ),
+    )
 
     arxiv_base_url: str = "https://export.arxiv.org/api/query"
     arxiv_categories: CsvList = Field(
@@ -185,7 +196,7 @@ class Settings(BaseSettings):
         if not self.supabase_url:
             problems.append("SUPABASE_URL is not set")
         if not self.supabase_service_role_key.get_secret_value():
-            problems.append("SUPABASE_SERVICE_ROLE_KEY is not set")
+            problems.append("SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) is not set")
         return problems
 
     def email_problems(self) -> list[str]:

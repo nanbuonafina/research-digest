@@ -167,8 +167,10 @@ erDiagram
 - **RLS habilitado em todas as tabelas, sem políticas** ⇒ os papéis `anon` e
   `authenticated` (chave pública) não leem nem escrevem nada. Além disso,
   `REVOKE ALL` explícito para esses papéis (defesa em profundidade).
-- A aplicação usa a **service_role key**, que ignora RLS, **apenas** no `.env`
-  local (não versionado). Nunca use essa chave em navegador/cliente.
+- A aplicação usa a **secret key** (papel `service_role`, ignora RLS) **apenas**
+  no `.env` local (não versionado). Nunca use essa chave em navegador/cliente.
+- Privilégios do `service_role` são concedidos explicitamente (migration 002),
+  pois projetos novos não os concedem automaticamente a tabelas criadas via SQL.
 - A view usa `security_invoker`, então não “vaza” dados contornando RLS.
 - A função de trigger tem `search_path` fixo e `EXECUTE` revogado do público.
 

@@ -113,7 +113,7 @@ Copy-Item .env.example .env
 
 1. Preencha o `.env` (Supabase, Resend, destinatário). Todas as variáveis estão
    comentadas em [`.env.example`](.env.example).
-2. Aplique [`migrations/001_initial_schema.sql`](migrations/001_initial_schema.sql)
+2. Aplique, em ordem, os arquivos de [`migrations/`](migrations) (`001`, `002`)
    no SQL Editor do Supabase.
 3. Valide:
 
@@ -179,8 +179,9 @@ ficam em `tests/integration` e só rodam com `RUN_INTEGRATION=1`
 | Problema | Solução |
 |---|---|
 | `unknown timezone: America/Recife` | Instale as dependências (`tzdata`) na `.venv`. |
-| `Supabase is not configured` / exit code 2 | Preencha `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no `.env`. |
-| `missing migrations: ['001']` | Aplique `migrations/001_initial_schema.sql`. |
+| `Supabase is not configured` / exit code 2 | Preencha `SUPABASE_URL` e `SUPABASE_SECRET_KEY` no `.env`. |
+| `missing migrations` | Aplique, em ordem, os arquivos de `migrations/` ainda não aplicados. |
+| `permission denied (42501)` | Aplique `migrations/002_service_role_grants.sql`. |
 | Resend `HTTP 403` / `422` | Remetente não verificado ou, com `onboarding@resend.dev`, destinatário diferente do e-mail da conta. Veja setup §4. |
 | Coleta retorna 0 papers numa segunda-feira | Normal se a janela não cobre o anúncio do fim de semana; a sobreposição padrão de 96 h resolve nas execuções seguintes, ou use `collect --days 5`. |
 | `running scripts is disabled on this system` | Rode `powershell -ExecutionPolicy Bypass -File .\scripts\setup_scheduler.ps1` (a tarefa já usa `Bypass`). |
