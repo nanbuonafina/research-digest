@@ -44,11 +44,14 @@ Copy-Item .env.example .env
 1. Acesse <https://supabase.com/dashboard> e crie uma conta (plano **Free**).
 2. **New project** → escolha nome (ex.: `research-digest`), senha do banco
    (guarde-a no seu gerenciador de senhas) e região próxima (ex.: `South America (São Paulo)`).
-3. Quando o projeto estiver pronto: **Project Settings → API** (ou **API Keys**).
+3. Quando o projeto estiver pronto: **Project Settings → API Keys**.
 4. Copie para o `.env`:
    - `SUPABASE_URL` = *Project URL* (ex.: `https://abcd1234.supabase.co`)
-   - `SUPABASE_SERVICE_ROLE_KEY` = chave **service_role** (formato JWT `eyJ...`)
-     ou a nova **secret key** (`sb_secret_...`).
+   - `SUPABASE_SECRET_KEY` = **secret key** (`sb_secret_...`). É o equivalente,
+     no novo sistema de chaves do Supabase, da antiga chave `service_role`.
+     Projetos antigos podem usar `SUPABASE_SERVICE_ROLE_KEY` com a chave
+     *service_role* (JWT `eyJ...`, aba **Legacy API Keys**).
+   - A *publishable key* não é usada pela aplicação.
 
 > ⚠️ A service_role/secret key ignora RLS e dá acesso total ao banco.
 > Ela fica **somente** no `.env` local (que está no `.gitignore`). Nunca a
@@ -64,6 +67,9 @@ estimativa de volume em [`operations.md`](operations.md#volume-e-limites).
 
 1. No painel do Supabase: **SQL Editor → New query**.
 2. Cole o conteúdo de [`migrations/001_initial_schema.sql`](../migrations/001_initial_schema.sql) e clique em **Run**.
+   Repita com [`migrations/002_service_role_grants.sql`](../migrations/002_service_role_grants.sql)
+   (concede à chave do backend os privilégios nas tabelas; sem ela a aplicação
+   recebe `permission denied (42501)`).
 3. Confira em **Table Editor** as tabelas `papers`, `collection_runs`,
    `digest_history`, `digest_papers`, `digest_deliveries`, `paper_feedback`,
    `interest_profiles`, `schema_migrations`.
@@ -73,6 +79,8 @@ estimativa de volume em [`operations.md`](operations.md#volume-e-limites).
 ```powershell
 psql "postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres" -f migrations/001_initial_schema.sql
 ```
+
+(e o mesmo para `002_service_role_grants.sql`)
 
 O script é idempotente (pode ser executado de novo sem erro). Migrations
 futuras seguirão a numeração `002_...sql`, aplicadas em ordem.

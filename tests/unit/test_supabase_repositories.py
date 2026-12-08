@@ -143,7 +143,7 @@ def test_ping_detects_missing_migration(repos):
 @respx.mock
 def test_ping_ok(repos):
     respx.get(f"{BASE}/schema_migrations").mock(
-        return_value=httpx.Response(200, json=[{"version": "001"}])
+        return_value=httpx.Response(200, json=[{"version": "001"}, {"version": "002"}])
     )
     repos.ping()
 
@@ -303,3 +303,14 @@ def test_row_roundtrip():
     p = make_paper(id=uuid.uuid4(), doi="10.1/x")
     row = paper_to_row(p) | {"id": str(p.id)}
     assert row_to_paper(row) == p
+
+
+@respx.mock
+def test_ping_permission_denied_points_to_grants_migration(repos):
+    respx.get(f"{BASE}/schema_migrations").mock(
+        return_value=httpx.Response(
+            401, json={"code": "42501", "message": "permission denied for table schema_migrations"}
+        )
+    )
+    with pytest.raises(RepositoryError, match="002_service_role_grants"):
+        repos.ping()

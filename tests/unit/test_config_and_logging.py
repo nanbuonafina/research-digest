@@ -131,3 +131,17 @@ def test_json_formatter_emits_structured_line():
 def test_console_formatter_includes_run_id_and_extras():
     line = ConsoleFormatter().format(_record("hello", n=1))
     assert "[abc123] hello n=1" in line
+
+
+def test_new_supabase_secret_key_name_is_accepted(monkeypatch):
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_abc123")
+    s = Settings(_env_file=None, supabase_url="https://x.supabase.co")
+    assert s.supabase_service_role_key.get_secret_value() == "sb_secret_abc123"
+    assert s.supabase_problems() == []
+
+
+def test_legacy_service_role_key_name_still_works(monkeypatch):
+    monkeypatch.delenv("SUPABASE_SECRET_KEY", raising=False)
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "eyJlegacy")
+    assert Settings(_env_file=None).supabase_service_role_key.get_secret_value() == "eyJlegacy"

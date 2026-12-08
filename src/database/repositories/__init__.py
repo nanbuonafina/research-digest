@@ -14,7 +14,7 @@ from src.database.repositories.feedback import (
 from src.database.repositories.papers import SupabasePaperRepository
 from src.database.repositories.runs import SupabaseCollectionRunRepository
 
-REQUIRED_MIGRATIONS = {"001"}
+REQUIRED_MIGRATIONS = {"001", "002"}
 
 
 class SupabaseRepositories:
@@ -28,10 +28,18 @@ class SupabaseRepositories:
 
     def ping(self) -> None:
         """Check connectivity, credentials and that migrations were applied."""
-        response = run(
-            "schema_migrations.check",
-            lambda: self._client.table("schema_migrations").select("version").execute(),
-        )
+        try:
+            response = run(
+                "schema_migrations.check",
+                lambda: self._client.table("schema_migrations").select("version").execute(),
+            )
+        except RepositoryError as exc:
+            if "42501" in str(exc):
+                raise RepositoryError(
+                    f"{exc}. The backend key has no table privileges: apply "
+                    "migrations/002_service_role_grants.sql in the Supabase SQL Editor."
+                ) from exc
+            raise
         applied = {r["version"] for r in response.data}
         missing = REQUIRED_MIGRATIONS - applied
         if missing:

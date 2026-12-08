@@ -175,8 +175,9 @@ mantido; o novo vira `AAAA-MM-DD-2.md`):
 | Sintoma (`status`/logs) | Causa provável | Ação |
 |---|---|---|
 | exit code `2`, `configuration error` | `.env` ausente/inválido | Corrigir `.env`; `python -m src.main check`. |
-| `database: ERROR ... missing migrations` | migration não aplicada | Aplicar `migrations/001_initial_schema.sql`. |
-| `database: ERROR ... 401/Invalid API key` | chave errada | Conferir `SUPABASE_SERVICE_ROLE_KEY`. |
+| `database: ERROR ... missing migrations` | migration não aplicada | Aplicar as migrations pendentes de `migrations/` em ordem. |
+| `permission denied ... (42501)` | privilégios do backend ausentes | Aplicar `migrations/002_service_role_grants.sql`. |
+| `database: ERROR ... 401/Invalid API key` | chave errada | Conferir `SUPABASE_SECRET_KEY` (secret key, não a publishable). |
 | `database: ERROR ... ConnectError` / projeto pausado | sem internet ou projeto Free pausado | Reativar o projeto no painel (**Restore**) e rodar de novo. |
 | coleta `failed` com `arXiv API unavailable` | instabilidade do arXiv | Nada: a próxima execução recobre a janela. Ou `collect` manual mais tarde. |
 | coleta `partial` (cap atingido) | janela grande demais | `collect --since ...` ou aumentar `ARXIV_MAX_TOTAL_RESULTS`. |
