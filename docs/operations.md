@@ -184,6 +184,9 @@ mantido; o novo vira `AAAA-MM-DD-2.md`):
 | digest `failed`, erro `Resend returned HTTP 403/422` | remetente/domínio não verificado ou destinatário não permitido | Ver [setup §4](setup.md#4-configurar-o-provedor-de-e-mail-resend); depois `send-digest`. |
 | digest `sending` preso | processo interrompido durante o envio | `send-digest` (mesma *idempotency key*: o Resend não duplica dentro de 24 h). |
 | digest `empty` | nada novo/selecionado | Normal. Ajuste `SELECTION_*`/`DIGEST_LOOKBACK_DAYS` ou `DIGEST_SEND_EMPTY=true`. |
+| `unknown timezone: America/Recife` | pacote `tzdata` ausente (Windows) | Reinstalar as dependências na `.venv`. |
+| coleta com 0 papers numa segunda-feira | janela não cobre o anúncio do fim de semana | Normal; a sobreposição de 96 h resolve, ou `collect --days 5`. |
+| `running scripts is disabled on this system` | política de execução do PowerShell | `powershell -ExecutionPolicy Bypass -File .\scripts\setup_scheduler.ps1` (a tarefa já usa `Bypass`). |
 
 ## Feedback manual
 
