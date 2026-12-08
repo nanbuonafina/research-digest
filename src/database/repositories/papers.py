@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -39,7 +39,7 @@ def paper_to_row(paper: Paper) -> dict[str, Any]:
         "doi": paper.doi,
         "journal_ref": paper.journal_ref,
         "comment": paper.comment,
-        "collected_at": ts(paper.collected_at),
+        "collected_at": ts(paper.collected_at or datetime.now(UTC)),
     }
 
 

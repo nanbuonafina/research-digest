@@ -33,6 +33,14 @@ TEST_IDS = [f"0001.9{i:04d}" for i in range(1, 4)]
 TEST_DATE = date(1999, 1, 1)  # digest date reserved for tests
 
 
+def _dotenv_value(name: str) -> str | None:
+    from dotenv import dotenv_values
+
+    from src.core.config import PROJECT_ROOT
+
+    return os.environ.get(name) or dotenv_values(PROJECT_ROOT / ".env").get(name)
+
+
 def _settings() -> Settings | None:
     if os.environ.get("RUN_INTEGRATION") != "1":
         return None
@@ -166,9 +174,9 @@ def test_anon_role_cannot_read_tables():
 
     Needs SUPABASE_ANON_KEY (the public 'anon'/publishable key) in the environment.
     """
-    anon = os.environ.get("SUPABASE_ANON_KEY")
+    anon = os.environ.get("SUPABASE_ANON_KEY") or _dotenv_value("SUPABASE_PUBLISHABLE_KEY")
     if not anon:
-        pytest.skip("SUPABASE_ANON_KEY not set")
+        pytest.skip("SUPABASE_ANON_KEY / SUPABASE_PUBLISHABLE_KEY not set")
     r = httpx.get(
         f"{SETTINGS.supabase_url}/rest/v1/papers?select=id&limit=1",
         headers={"apikey": anon, "Authorization": f"Bearer {anon}"},
