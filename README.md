@@ -1,195 +1,132 @@
-# Research Digest
+<div align="center">
 
-Sistema pessoal de curadoria científica: coleta diariamente papers de
-tecnologia do **arXiv**, armazena os metadados no **Supabase**, seleciona os
-mais alinhados aos seus interesses e envia um **digest por e-mail** — de forma
-automatizada, com histórico e feedback manual para alimentar futuros modelos
-de recomendação.
+# 📚 Research Digest
 
-## Objetivo
+**Curadoria científica pessoal: papers do arXiv selecionados para você, todos os dias, no seu e-mail.**
 
-Manter contato frequente com pesquisas recentes, descobrir trabalhos
-relevantes, criar o hábito de leitura de papers e construir uma base histórica
-(papers + feedback) para, nas próximas versões, treinar e avaliar um sistema
-de recomendação próprio.
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+[![arXiv](https://img.shields.io/badge/arXiv-API-B31B1B?logo=arxiv&logoColor=white)](https://info.arxiv.org/help/api/index.html)
+[![Resend](https://img.shields.io/badge/E--mail-Resend-000000?logo=resend&logoColor=white)](https://resend.com/)
+[![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+<br>
+[![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](tests)
+[![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests)
+[![Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+[![Windows](https://img.shields.io/badge/scheduler-Windows%20Task%20Scheduler-0078D4?logo=windows&logoColor=white)](docs/operations.md#agendamento-windows-task-scheduler)
+[![Version](https://img.shields.io/badge/version-V1-blueviolet)](docs/future_ml.md)
 
-## Funcionalidades (V1)
+[Visão geral](#visao-geral) · [Como funciona](#como-funciona) · [Tecnologias](#tecnologias) · [Início rápido](#inicio-rapido) · [Documentação](#documentacao) · [Roadmap](#roadmap)
 
-- Coleta pela **API oficial do arXiv**: filtros de categoria e palavra-chave,
-  janela configurável, paginação, rate limit (1 req/3 s), retries com backoff
-  exponencial, coleta incremental com **janela de sobreposição** e carga histórica.
-- Normalização, validação (Pydantic) e **deduplicação** (no lote e no banco,
-  respeitando versões do arXiv).
-- Persistência no **Supabase/PostgreSQL** com migrations versionadas, constraints,
-  índices e **RLS**.
-- **Motor de seleção** determinístico (categorias, palavras-chave, data,
-  não enviados, limite) atrás de uma interface substituível por ML.
-- **Digest** em Markdown (salvo em `data/digests/AAAA-MM-DD.md`) e HTML
-  responsivo, com resumo condensado sem LLM.
-- **E-mail** via Resend atrás da interface `EmailProvider`; nunca marca como
-  enviado sem confirmação; não reenvia automaticamente; reenvio manual.
-- Histórico de **coletas**, **digests** e **tentativas de envio**.
-- **Feedback manual** via CSV com importação idempotente.
-- **Perfil de interesses** versionado (`profiles/interest_profile.md`).
-- CLI com comandos independentes; **agendamento no Windows Task Scheduler**.
-- **Logs estruturados** (JSON, rotação diária, `run_id` por execução, segredos mascarados).
+</div>
 
-## Stack
+---
+
+<a id="visao-geral"></a>
+
+## 🔭 Visão geral
+
+O **Research Digest** coleta diariamente os papers mais recentes de tecnologia
+publicados no **arXiv**, guarda os metadados no **Supabase**, seleciona os mais
+alinhados aos seus interesses e envia um **digest por e-mail**, sem precisar de
+ninguém depois de configurado.
+
+Ele existe para:
+
+- 🧠 manter contato frequente com pesquisas recentes em IA, ML e engenharia de software;
+- 🔎 descobrir trabalhos relevantes sem garimpar o arXiv manualmente;
+- 📖 criar o hábito diário de leitura de papers;
+- 🗄️ construir uma base histórica de **papers + feedback** para treinar, nas
+  próximas versões, um sistema de recomendação próprio.
+
+> A V1 é deliberadamente **sem Machine Learning**: a seleção é determinística
+> (categorias, palavras-chave, data). A arquitetura já está preparada para
+> trocar o motor de seleção por TF-IDF, embeddings ou um recomendador, sem
+> reescrever o pipeline.
+
+<a id="como-funciona"></a>
+
+## ⚙️ Como funciona
+
+```mermaid
+flowchart LR
+    A[arXiv API] --> B[Collector]
+    B --> C[Normalizer]
+    C --> D[Deduplicator]
+    D --> E[(Supabase<br>PostgreSQL)]
+    E --> F[Selection Engine]
+    F --> G[Digest Generator]
+    G --> H[Markdown<br>data/digests]
+    G --> I[HTML e-mail]
+    I --> J[Resend] --> K[📬 Caixa de entrada]
+```
 
 | | |
 |---|---|
-| Linguagem | Python 3.12 |
-| Banco | Supabase (PostgreSQL) via `supabase-py`; migrations SQL em `migrations/` |
-| Coleta | `httpx` + `defusedxml` (Atom) |
-| Validação/config | `pydantic`, `pydantic-settings` |
-| Templates | `jinja2` |
-| E-mail | Resend (API HTTP) |
-| Agendamento | Windows Task Scheduler + PowerShell |
-| Qualidade | `pytest`, `respx`, `ruff`, type hints |
+| 🛰️ **Coleta** | API oficial do arXiv: 8 categorias de CS, filtros por palavra-chave, paginação, rate limit, retries com backoff e janela de sobreposição contra perda de papers |
+| 🧹 **Processamento** | Validação com Pydantic, normalização e deduplicação que respeita as versões do arXiv |
+| 🎯 **Seleção** | Motor determinístico e substituível (`SelectionEngine`): categorias, palavras-chave, data, papers ainda não enviados, limite diário |
+| ✉️ **Digest** | Markdown arquivado + HTML responsivo para celular, com resumo condensado de cada paper |
+| 🔁 **Confiabilidade** | Um digest por dia, nunca marcado como enviado sem confirmação do provedor, nunca reenviado automaticamente |
+| 🗂️ **Histórico** | Coletas, digests, tentativas de envio, feedback manual e versões do perfil de interesses |
+| ⏰ **Automação** | CLI com comandos independentes e tarefa diária no Windows Task Scheduler |
 
-## Arquitetura
+<a id="tecnologias"></a>
 
-```
-arXiv API → Collector → Normalizer → Deduplicator → Supabase Repository → PostgreSQL
-                                                                              │
-                         E-mail (Resend) ← Digest Generator (MD/HTML) ← Selection Engine
-```
+## 🧰 Tecnologias
 
-Domínio (`src/domain`) e regras de negócio dependem apenas de **protocolos**;
-Supabase, arXiv e Resend são implementações plugáveis, montadas em
-`src/workflows/context.py`. Detalhes, decisões e pontos de extensão em
-[`docs/architecture.md`](docs/architecture.md); modelo de dados em
-[`docs/database.md`](docs/database.md).
+| Camada | Tecnologia |
+|---|---|
+| Linguagem | **Python 3.12** com type hints |
+| Banco de dados | **Supabase** (PostgreSQL) via `supabase-py`, migrations SQL versionadas e RLS |
+| Fonte de dados | **arXiv API** (Atom) com `httpx` e `defusedxml` |
+| Validação e configuração | **Pydantic v2** e `pydantic-settings` |
+| Templates | **Jinja2** (Markdown, HTML e texto) |
+| E-mail | **Resend** (API HTTP) atrás da interface `EmailProvider` |
+| Agendamento | **Windows Task Scheduler** + PowerShell (pronto para Cloud Run Jobs) |
+| Qualidade | **pytest**, `respx`, **Ruff**, logs estruturados em JSON |
 
-```
-src/
-  main.py                 CLI
-  core/                   config, logging, exceptions
-  domain/                 models (Pydantic), ports (protocolos de repositório)
-  collectors/             cliente e parser da API do arXiv
-  processors/             normalizer, deduplicator
-  database/               cliente Supabase e repositórios
-  selection/              SelectionEngine + baseline
-  ranking/                Ranker + KeywordRanker (baseline)
-  digest/                 summarizer, generator, templates/
-  notifications/          EmailProvider + Resend
-  feedback/               importação do CSV
-  profiles/               versionamento do perfil de interesses
-  workflows/              collect, digest, daily_pipeline, status, context
-  evaluation/ embeddings/ recommendations/   contratos para V2–V4
-migrations/               SQL versionado
-scripts/                  run_daily.ps1, setup_scheduler.ps1, remove_scheduler.ps1
-profiles/                 interest_profile.md
-data/                     digests/, labeled_papers.csv
-tests/                    unit/, integration/, fixtures/
-docs/                     architecture, database, setup, operations, future_ml
-```
+<a id="inicio-rapido"></a>
 
-## Pré-requisitos
-
-- Windows 10/11, PowerShell 5.1+, Git
-- Python 3.12 (recomendado instalar via `uv`)
-- Conta **Supabase** (Free) e conta **Resend** (Free) — passo a passo em [`docs/setup.md`](docs/setup.md)
-
-## Instalação
-
-```powershell
-python -m pip install --user uv
-```
+## 🚀 Início rápido
 
 ```powershell
 python -m uv venv --python 3.12 .venv
-```
-
-```powershell
 python -m uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
+Copy-Item .env.example .env   # preencha Supabase, Resend e destinatário
 ```
+
+Aplique as migrations de [`migrations/`](migrations) no SQL Editor do Supabase e rode:
 
 ```powershell
-Copy-Item .env.example .env
+.venv\Scripts\python -m src.main check   # valida configuração e conexões
+.venv\Scripts\python -m src.main daily   # coleta → digest → e-mail
+.\scripts\setup_scheduler.ps1            # agenda a execução diária
 ```
 
-## Configuração
+O passo a passo completo está em [`docs/setup.md`](docs/setup.md).
 
-1. Preencha o `.env` (Supabase, Resend, destinatário). Todas as variáveis estão
-   comentadas em [`.env.example`](.env.example).
-2. Aplique, em ordem, os arquivos de [`migrations/`](migrations) (`001`, `002`)
-   no SQL Editor do Supabase.
-3. Valide:
+<a id="documentacao"></a>
 
-```powershell
-.venv\Scripts\python -m src.main check
-```
+## 📖 Documentação
 
-## Execução manual
-
-```powershell
-.venv\Scripts\python -m src.main daily
-```
-
-Etapas isoladas:
-
-```powershell
-.venv\Scripts\python -m src.main collect
-```
-
-```powershell
-.venv\Scripts\python -m src.main generate-digest
-```
-
-```powershell
-.venv\Scripts\python -m src.main send-digest
-```
-
-```powershell
-.venv\Scripts\python -m src.main status
-```
-
-Referência completa (coleta histórica, reenvio, feedback, recuperação de falhas)
-em [`docs/operations.md`](docs/operations.md).
-
-## Execução automatizada
-
-```powershell
-.\scripts\setup_scheduler.ps1
-```
-
-Registra a tarefa diária `\ResearchDigest\ResearchDigestDaily` no horário
-`SCHEDULER_TIME` (fuso `America/Recife`). Para remover:
-`.\scripts\remove_scheduler.ps1`. A aplicação continua funcionando sem o
-agendador.
-
-## Testes
-
-```powershell
-.venv\Scripts\python -m pytest
-```
-
-```powershell
-.venv\Scripts\ruff check .
-```
-
-Os testes unitários não acessam serviços externos (HTTP mockado com `respx`,
-repositórios em memória). Testes de integração com Supabase/arXiv/Resend reais
-ficam em `tests/integration` e só rodam com `RUN_INTEGRATION=1`
-(ver [`docs/setup.md`](docs/setup.md#11-testes-de-integração-opcional)).
-
-## Troubleshooting
-
-| Problema | Solução |
+| Documento | Conteúdo |
 |---|---|
-| `unknown timezone: America/Recife` | Instale as dependências (`tzdata`) na `.venv`. |
-| `Supabase is not configured` / exit code 2 | Preencha `SUPABASE_URL` e `SUPABASE_SECRET_KEY` no `.env`. |
-| `missing migrations` | Aplique, em ordem, os arquivos de `migrations/` ainda não aplicados. |
-| `permission denied (42501)` | Aplique `migrations/002_service_role_grants.sql`. |
-| Resend `HTTP 403` / `422` | Remetente não verificado ou, com `onboarding@resend.dev`, destinatário diferente do e-mail da conta. Veja setup §4. |
-| Coleta retorna 0 papers numa segunda-feira | Normal se a janela não cobre o anúncio do fim de semana; a sobreposição padrão de 96 h resolve nas execuções seguintes, ou use `collect --days 5`. |
-| `running scripts is disabled on this system` | Rode `powershell -ExecutionPolicy Bypass -File .\scripts\setup_scheduler.ps1` (a tarefa já usa `Bypass`). |
-| Projeto Supabase pausado | Free pausa após inatividade; reative no painel. |
+| [`docs/setup.md`](docs/setup.md) | Instalação, Supabase, migrations, Resend, primeira execução |
+| [`docs/operations.md`](docs/operations.md) | Comandos, agendamento, logs, reprocessamento, reenvio, troubleshooting |
+| [`docs/architecture.md`](docs/architecture.md) | Camadas, módulos, fluxo de dados, decisões técnicas, pontos de extensão |
+| [`docs/database.md`](docs/database.md) | Modelo entidade-relacionamento, tabelas, índices e segurança |
+| [`docs/future_ml.md`](docs/future_ml.md) | Roadmap de TF-IDF, avaliações, embeddings e recomendações |
 
-Mais casos em [`docs/operations.md`](docs/operations.md#recuperar-falhas).
+<a id="roadmap"></a>
 
-## Próximas versões
+## 🗺️ Roadmap
 
-TF-IDF e Evals (V2), embeddings com pgvector (V3) e recomendações
-personalizadas (V4) — plano detalhado em [`docs/future_ml.md`](docs/future_ml.md).
+- [x] **V1**: coleta, persistência, seleção determinística, digest, e-mail, histórico e feedback
+- [ ] **V2**: ranking com TF-IDF e avaliações (Precision@K, Recall@K, NDCG@K)
+- [ ] **V3**: embeddings, busca semântica e pgvector
+- [ ] **V4**: recomendações personalizadas a partir do histórico e do feedback
+
+<div align="center">
+<sub>Metadados dos papers cortesia do <a href="https://arxiv.org">arXiv</a>.</sub>
+</div>
